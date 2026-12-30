@@ -86,3 +86,10 @@ with open(OUTPUT_CSV, "w", newline="") as f:
     writer.writerows(rows)
 
 print(f"\nCSV written to: {OUTPUT_CSV}")
+
+# This table has a single seed per setting. The report table with seed replicates
+# (mean and std over seeds, plus the training-set-size rows) is built from per-run
+# metrics.json files by ablation/collect_ablation_seeds.py, which overwrites this CSV.
+if _glob.glob(os.path.join(ABLATION_DIR, "*_s10[123]", "metrics.json")):
+    import runpy
+    runpy.run_path(os.path.join(ABLATION_DIR, "collect_ablation_seeds.py"), run_name="__main__")

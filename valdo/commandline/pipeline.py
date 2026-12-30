@@ -353,13 +353,30 @@ def run_train(cfg):
         n_dropped = int((~valid).sum())
         bad_idx = np.where(~valid)[0].tolist()
         print(f"Warning: dropping {n_dropped} sample(s) with all-NaN input: indices {bad_idx}")
-        x, y, e = x[valid], y[valid], e[valid]
 
     torch.manual_seed(cfg["random_seed"])
-    rng = np.random.default_rng(cfg["random_seed"])
-    idx = rng.permutation(x.shape[0])
-    n_train = int(x.shape[0] * cfg["train_fraction"])
-    train_idx, val_idx = idx[:n_train], idx[n_train:]
+    if cfg.get("train_indices_path"):
+        # Explicit split: row indices into vae_input.npy (e.g. for training-set-size
+        # ablations). train_fraction is ignored; without val_indices_path there is
+        # no validation set.
+        def _load_idx(path):
+            idx = np.asarray(np.load(path), dtype=np.int64).ravel()
+            if idx.size and (idx.min() < 0 or idx.max() >= x.shape[0]):
+                raise ValueError(f"{path}: indices out of range for {x.shape[0]} samples")
+            return idx[valid[idx]]
+        train_idx = _load_idx(cfg["train_indices_path"])
+        val_idx = (_load_idx(cfg["val_indices_path"]) if cfg.get("val_indices_path")
+                   else np.array([], dtype=np.int64))
+        overlap = np.intersect1d(train_idx, val_idx)
+        if overlap.size:
+            print(f"Warning: {overlap.size} sample(s) are in both train and validation indices")
+        print(f"Using explicit split: {len(train_idx)} train / {len(val_idx)} validation samples")
+    else:
+        valid_idx = np.where(valid)[0]
+        rng = np.random.default_rng(cfg["random_seed"])
+        idx = valid_idx[rng.permutation(valid_idx.shape[0])]
+        n_train = int(valid_idx.shape[0] * cfg["train_fraction"])
+        train_idx, val_idx = idx[:n_train], idx[n_train:]
 
     device = try_gpu()
 
@@ -369,9 +386,11 @@ def run_train(cfg):
     def to_tensor(arr):
         return torch.tensor(arr, dtype=torch.float32).to(device)
 
-    x_train, x_val = to_tensor(x[train_idx]), to_tensor(x[val_idx])
-    y_train, y_val = to_tensor(y[train_idx]), to_tensor(y[val_idx])
-    e_train, e_val = to_tensor(e[train_idx]), to_tensor(e[val_idx])
+    x_train, y_train, e_train = to_tensor(x[train_idx]), to_tensor(y[train_idx]), to_tensor(e[train_idx])
+    if len(val_idx):
+        x_val, y_val, e_val = to_tensor(x[val_idx]), to_tensor(y[val_idx]), to_tensor(e[val_idx])
+    else:
+        x_val = y_val = e_val = None
 
     vae_model = valdo.VAE(
         n_dim_i=x.shape[1],
@@ -750,6 +769,8 @@ n_hidden_size: 100
 # Training
 epochs: 500
 train_fraction: 0.8
+# train_indices_path: null                      # optional .npy of row indices to train on (overrides train_fraction)
+# val_indices_path: null                        # optional .npy of validation row indices (used with train_indices_path)
 batch_size: 100
 learning_rate: 0.001
 w_kl: 1.0

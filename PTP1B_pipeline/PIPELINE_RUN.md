@@ -9,9 +9,17 @@ to configure, what output to expect, and notes on common pitfalls.
 **Reference structure:** 1NWL (apo form)  
 **Final result:** AUC = 0.9704 (all blobs); best AUC = 0.9730 at top-9,414 blobs by peakz
 
-> Every count and figure below comes from a full re-run of all ten stages
-> (2026-08-18, ~16 min wall clock on one workstation with a single GPU), not from
-> the original exploratory run.
+> **Note on dataset counts (1,620 CLI re-run vs. 1,608 Zenodo maps):** Every count and
+> figure below comes from a full re-run of all ten stages using the packaged CLI defaults
+> (`1NWL` *apo* refinement with `R_free <= 0.45`, nonlinear scale optimization, and
+> post-scaling Pearson correlation `>= 0.55` on 1,679 local MTZs, retaining **1,620**
+> datasets; 2026-08-18, ~16 min wall clock on one workstation with a single GPU). The
+> **1,608** VALDO maps deposited on Zenodo (`10.5281/zenodo.24487787`) came from the
+> earlier production notebook run (git commit `e05efd5`: all 1,680 Zenodo MTZs filtered by
+> initial `1SUG` *apo* refinement `R_free <= 0.45` and post-scaling correlation `>= 0.60`,
+> retaining **1,608** datasets [1,286 train / 322 val], subsequently re-phased with `1NWL`
+> *apo* phases). The two sets share **1,606** datasets (including all **204** modeled
+> structures) and yield consistent hit-detection performance (ROC AUC `0.970` vs. `0.973`).
 
 ---
 

@@ -61,6 +61,8 @@ STAGE_SCHEMAS = {
         ("n_hidden_size",      int,         False, 100),
         ("epochs",             int,         False, 500),
         ("train_fraction",     float,       False, 0.8),
+        ("train_indices_path", (str, type(None)), False, None),
+        ("val_indices_path",   (str, type(None)), False, None),
         ("batch_size",         int,         False, 100),
         ("learning_rate",      float,       False, 0.001),
         ("w_kl",               float,       False, 1.0),
